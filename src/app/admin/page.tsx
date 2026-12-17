@@ -11,9 +11,13 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  MapPin,
   Megaphone,
   Package,
+  Pencil,
   Percent,
+  Plus,
+  Save,
   ShoppingBag,
   Trash2,
   Upload,
@@ -29,6 +33,7 @@ import type {
   StoredCustomer,
   StoredOrder,
   StoredSubscriber,
+  StoreLocation,
 } from "@/lib/db";
 
 type AdminTab =
@@ -37,7 +42,8 @@ type AdminTab =
   | "orders"
   | "customers"
   | "promos"
-  | "alerts";
+  | "alerts"
+  | "locations";
 
 interface ProductDraft {
   tempId: string;
@@ -91,7 +97,19 @@ export default function AdminDashboardPage() {
   const [customers, setCustomers] = useState<StoredCustomer[]>([]);
   const [subscribers, setSubscribers] = useState<StoredSubscriber[]>([]);
   const [campaigns, setCampaigns] = useState<PromoCampaign[]>([]);
+  const [locations, setLocations] = useState<StoreLocation[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Inline product price/stock edit state
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState<string>("");
+  const [editStock, setEditStock] = useState<string>("");
+
+  // Add new branch form state
+  const [newLocLabel, setNewLocLabel] = useState("Branch");
+  const [newLocTitle, setNewLocTitle] = useState("");
+  const [newLocAddress, setNewLocAddress] = useState("");
+  const [newLocState, setNewLocState] = useState("Lagos State");
 
   // Photo-First Batch Uploader State
   const [drafts, setDrafts] = useState<ProductDraft[]>([]);
@@ -122,11 +140,12 @@ export default function AdminDashboardPage() {
   }
 
   async function refreshAll() {
-    const [prodRes, ordRes, subRes, cmpRes] = await Promise.all([
+    const [prodRes, ordRes, subRes, cmpRes, locRes] = await Promise.all([
       fetch("/api/products"),
       fetch("/api/orders"),
       fetch("/api/subscribers"),
       fetch("/api/campaigns"),
+      fetch("/api/locations"),
     ]);
     if (prodRes.ok) {
       const d = await prodRes.json();
@@ -144,6 +163,10 @@ export default function AdminDashboardPage() {
     if (cmpRes.ok) {
       const d = await cmpRes.json();
       setCampaigns(d.campaigns || []);
+    }
+    if (locRes.ok) {
+      const d = await locRes.json();
+      setLocations(d.locations || []);
     }
   }
 
@@ -358,6 +381,64 @@ export default function AdminDashboardPage() {
     });
     if (res.ok) {
       showToast("Product removed from catalogue.");
+      refreshAll();
+    }
+  }
+
+  function startEditProduct(p: Product) {
+    setEditingProdId(p.id);
+    setEditPrice(String(p.price));
+    setEditStock(String(p.stockCount));
+  }
+
+  async function saveEditProduct(id: string) {
+    const res = await fetch("/api/products", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id,
+        price: Number(editPrice),
+        stockCount: Number(editStock),
+      }),
+    });
+    if (res.ok) {
+      setEditingProdId(null);
+      showToast("Price & stock updated live on storefront!");
+      refreshAll();
+    } else {
+      showToast("Please enter a valid price.");
+    }
+  }
+
+  async function handleAddLocation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newLocTitle.trim() || !newLocAddress.trim()) return;
+    const res = await fetch("/api/locations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label: newLocLabel,
+        title: newLocTitle,
+        address: newLocAddress,
+        state: newLocState,
+      }),
+    });
+    if (res.ok) {
+      setNewLocTitle("");
+      setNewLocAddress("");
+      showToast("New branch added and live on Contact page!");
+      refreshAll();
+    }
+  }
+
+  async function handleDeleteLocation(id: string) {
+    const res = await fetch("/api/locations", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (res.ok) {
+      showToast("Location removed.");
       refreshAll();
     }
   }
@@ -725,6 +806,11 @@ export default function AdminDashboardPage() {
                 label: "Daily Alerts (Email/WA)",
                 icon: Megaphone,
               },
+              {
+                id: "locations",
+                label: `Locations (${locations.length})`,
+                icon: MapPin,
+              },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -1043,21 +1129,61 @@ export default function AdminDashboardPage() {
                         <p className="truncate text-xs font-bold text-[#141414]">
                           {p.name}
                         </p>
-                        <p className="text-[11px] text-neutral-500">
-                          {p.category} • {p.stockCount} pcs
-                        </p>
-                        <p className="mt-0.5 text-xs font-extrabold text-[#E11D48]">
-                          {formatNaira(p.price)}
-                        </p>
+                        {editingProdId === p.id ? (
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value)}
+                              className="w-24 rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-bold"
+                              aria-label="Edit price"
+                            />
+                            <input
+                              type="number"
+                              value={editStock}
+                              onChange={(e) => setEditStock(e.target.value)}
+                              className="w-16 rounded border border-neutral-300 bg-white px-2 py-1 text-xs"
+                              aria-label="Edit stock"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => saveEditProduct(p.id)}
+                              className="rounded-full bg-[#16A34A] px-2.5 py-1 text-[10px] font-bold text-white"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-[11px] text-neutral-500">
+                              {p.category} • {p.stockCount} pcs
+                            </p>
+                            <p className="mt-0.5 text-xs font-extrabold text-[#E11D48]">
+                              {formatNaira(p.price)}
+                            </p>
+                          </>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteProduct(p.id)}
-                        aria-label={`Delete ${p.name}`}
-                        className="rounded-full bg-white p-2 text-red-600 shadow-sm"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {editingProdId !== p.id && (
+                          <button
+                            type="button"
+                            onClick={() => startEditProduct(p)}
+                            aria-label={`Edit ${p.name}`}
+                            className="rounded-full bg-white p-2 text-neutral-700 shadow-sm"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(p.id)}
+                          aria-label={`Delete ${p.name}`}
+                          className="rounded-full bg-white p-2 text-red-600 shadow-sm"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1093,19 +1219,60 @@ export default function AdminDashboardPage() {
                             {p.category}
                           </td>
                           <td className="py-2.5 pr-4 font-bold">
-                            {formatNaira(p.price)}
+                            {editingProdId === p.id ? (
+                              <input
+                                type="number"
+                                value={editPrice}
+                                onChange={(e) => setEditPrice(e.target.value)}
+                                className="w-28 rounded-lg border border-[#E11D48] bg-white px-2 py-1 text-xs font-bold"
+                              />
+                            ) : (
+                              formatNaira(p.price)
+                            )}
                           </td>
-                          <td className="py-2.5 pr-4">{p.stockCount} pcs</td>
+                          <td className="py-2.5 pr-4">
+                            {editingProdId === p.id ? (
+                              <input
+                                type="number"
+                                value={editStock}
+                                onChange={(e) => setEditStock(e.target.value)}
+                                className="w-20 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-xs"
+                              />
+                            ) : (
+                              `${p.stockCount} pcs`
+                            )}
+                          </td>
                           <td className="py-2.5 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteProduct(p.id)}
-                              aria-label={`Delete ${p.name}`}
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>Delete</span>
-                            </button>
+                            <div className="inline-flex items-center gap-1.5">
+                              {editingProdId === p.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => saveEditProduct(p.id)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#16A34A] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#15803D]"
+                                >
+                                  <Save className="h-3.5 w-3.5" />
+                                  <span>Save</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => startEditProduct(p)}
+                                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  <span>Edit</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProduct(p.id)}
+                                aria-label={`Delete ${p.name}`}
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1361,6 +1528,113 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* LOCATIONS & BRANCHES MANAGEMENT */}
+          {activeTab === "locations" && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-3 lg:col-span-7">
+                <h1 className="text-xl font-black text-[#141414]">
+                  Store Headquarters &amp; Branches ({locations.length})
+                </h1>
+                {locations.map((loc) => (
+                  <div
+                    key={loc.id}
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
+                  >
+                    <div>
+                      <span className="inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#E11D48]">
+                        {loc.label}
+                      </span>
+                      <p className="mt-1.5 text-sm font-extrabold text-[#141414]">
+                        {loc.title}
+                      </p>
+                      <p className="mt-1 text-xs text-neutral-600">
+                        {loc.address}
+                      </p>
+                      <p className="mt-1 text-[11px] font-semibold text-neutral-500">
+                        {loc.state}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLocation(loc.id)}
+                      className="rounded-full p-2 text-red-600 hover:bg-red-50"
+                      aria-label={`Remove ${loc.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={handleAddLocation}
+                className="h-fit rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm lg:col-span-5"
+              >
+                <h2 className="flex items-center gap-2 text-base font-extrabold text-[#141414]">
+                  <Plus className="h-4 w-4 text-[#E11D48]" />
+                  <span>Add New Branch</span>
+                </h2>
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold">Type</label>
+                    <select
+                      value={newLocLabel}
+                      onChange={(e) => setNewLocLabel(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs font-semibold"
+                    >
+                      <option value="Branch">Branch</option>
+                      <option value="Headquarters">Headquarters</option>
+                      <option value="Pickup Point">Pickup Point</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold">
+                      Branch Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newLocTitle}
+                      onChange={(e) => setNewLocTitle(e.target.value)}
+                      placeholder="e.g. Ikeja Branch"
+                      className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold">
+                      Full Address *
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={newLocAddress}
+                      onChange={(e) => setNewLocAddress(e.target.value)}
+                      placeholder="Street, estate, bus stop or landmark..."
+                      className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold">State *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newLocState}
+                      onChange={(e) => setNewLocState(e.target.value)}
+                      placeholder="e.g. Lagos State"
+                      className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full rounded-full bg-[#141414] py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-neutral-800"
+                  >
+                    Save New Location
+                  </button>
+                </div>
+              </form>
             </div>
           )}
         </main>

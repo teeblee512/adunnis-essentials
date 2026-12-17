@@ -31,9 +31,17 @@ export function Footer() {
               essentials, home décor, and lifestyle pieces delivered across
               Nigeria.
             </p>
-            <div className="flex items-center gap-2 text-xs text-[#F4D6D5]">
-              <MapPin className="h-4 w-4 text-[#C6A064]" />
-              <span>Based in Nigeria • Nationwide Dispatch Delivery</span>
+            <div className="space-y-1.5 text-xs text-[#F4D6D5]">
+              <div className="flex items-start gap-2">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A064]" />
+                <span>
+                  <strong>HQ:</strong> 2, Al-Hassan Close, Teribiya, Alafia
+                  Estate, Aseese Bus Stop, Mowe-Ibafo, Ogun State
+                </span>
+              </div>
+              <p className="pl-6 text-[#FFF8F2]/75">
+                <strong>Branches:</strong> Ago-Iwoye (OOU Axis) • Berger, Lagos
+              </p>
             </div>
           </div>
 

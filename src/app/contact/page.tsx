@@ -8,8 +8,12 @@ import {
   Users,
 } from "lucide-react";
 import { BRAND } from "@/data/brand";
+import { readStore } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 export default function ContactPage() {
+  const locations = readStore().locations;
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div className="max-w-2xl">
@@ -112,31 +116,52 @@ export default function ContactPage() {
         </div>
       </div>
 
-      {/* Location & Delivery Info */}
-      <div className="mt-12 grid gap-6 rounded-[2rem] border border-[#DDAEAD]/35 bg-white p-8 shadow-sm md:grid-cols-2">
-        <div className="flex items-start gap-4">
-          <MapPin className="mt-1 h-5 w-5 shrink-0 text-[#C6A064]" />
-          <div>
-            <h3 className="font-display text-xl font-semibold text-[#352521]">
-              Business Location
-            </h3>
-            <p className="mt-1 text-sm text-[#6B5550]">
-              Adunni&apos;s Essentials operates in Nigeria, serving customers
-              nationwide with curated fashion, kids&apos;, home, and lifestyle
-              essentials.
-            </p>
-          </div>
+      {/* Store Headquarters & Branches */}
+      <div className="mt-12 rounded-[2rem] border border-[#DDAEAD]/35 bg-white p-8 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <MapPin className="h-5 w-5 text-[#C6A064]" />
+          <h2 className="font-display text-2xl font-semibold text-[#352521]">
+            Our Headquarters &amp; Branches
+          </h2>
         </div>
-        <div className="flex items-start gap-4">
+        <div className="mt-6 grid gap-5 md:grid-cols-3">
+          {locations.map((loc) => (
+            <div
+              key={loc.id}
+              className="rounded-2xl border border-[#DDAEAD]/35 bg-[#FFF8F2] p-5"
+            >
+              <span
+                className={`inline-block rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                  loc.label.toLowerCase().includes("head")
+                    ? "bg-[#352521] text-[#FFF8F2]"
+                    : "bg-[#F4D6D5] text-[#352521]"
+                }`}
+              >
+                {loc.label}
+              </span>
+              <h3 className="mt-2.5 font-display text-lg font-semibold text-[#352521]">
+                {loc.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#6B5550]">
+                {loc.address}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-[#A98349]">
+                {loc.state}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 flex items-start gap-4 border-t border-[#DDAEAD]/25 pt-6">
           <Truck className="mt-1 h-5 w-5 shrink-0 text-[#C6A064]" />
           <div>
-            <h3 className="font-display text-xl font-semibold text-[#352521]">
+            <h3 className="font-display text-lg font-semibold text-[#352521]">
               Dispatch Delivery Policy
             </h3>
             <p className="mt-1 text-sm text-[#6B5550]">
-              Orders are delivered via trusted dispatch riders. Delivery fees
-              are confirmed directly by our team on WhatsApp based on your
-              selected state, city, and address.
+              Orders are delivered via trusted dispatch riders nationwide.
+              Delivery fees are confirmed directly by our team on WhatsApp based
+              on your selected state, city, and address.
             </p>
           </div>
         </div>

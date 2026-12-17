@@ -153,6 +153,43 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
+export async function PUT(req: NextRequest) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  try {
+    const { id, price, stockCount } = await req.json();
+    const db = readStore();
+    const idx = db.products.findIndex((p) => p.id === id);
+    if (idx === -1) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    const nextPrice = Number(price);
+    const nextStock = Number(stockCount);
+    if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+      return NextResponse.json({ error: "Invalid price" }, { status: 400 });
+    }
+    db.products[idx] = {
+      ...db.products[idx],
+      price: nextPrice,
+      stockCount: Number.isFinite(nextStock) ? nextStock : db.products[idx].stockCount,
+      stockStatus:
+        nextStock <= 0
+          ? "Out of Stock"
+          : nextStock <= 4
+          ? "Low Stock"
+          : "In Stock",
+    };
+    writeStore(db);
+    return NextResponse.json({ product: db.products[idx] });
+  } catch {
+    return NextResponse.json(
+      { error: "Failed to update product" },
+      { status: 400 }
+    );
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

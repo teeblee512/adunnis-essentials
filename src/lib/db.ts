@@ -58,12 +58,47 @@ export interface PromoCampaign {
   createdAt: string;
 }
 
+export interface StoreLocation {
+  id: string;
+  label: string; // e.g. "Headquarters" | "Branch"
+  title: string;
+  address: string;
+  state: string;
+}
+
+export const DEFAULT_LOCATIONS: StoreLocation[] = [
+  {
+    id: "loc-hq",
+    label: "Headquarters",
+    title: "Ogun State Headquarters (Mowe-Ibafo)",
+    address:
+      "2, Al-Hassan Close, Teribiya, Alafia Estate, Aseese Bus Stop, Mowe-Ibafo",
+    state: "Ogun State",
+  },
+  {
+    id: "loc-oou",
+    label: "Branch",
+    title: "Ago-Iwoye / OOU Campus Branch",
+    address:
+      "Mariam Awa Axis, Psalm 121 Transformer, Ago-Iwoye (Olabisi Onabanjo University — OOU)",
+    state: "Ogun State",
+  },
+  {
+    id: "loc-berger",
+    label: "Branch",
+    title: "Berger Branch",
+    address: "Berger Axis, Lagos",
+    state: "Lagos State",
+  },
+];
+
 interface StoreDatabase {
   products: Product[];
   orders: StoredOrder[];
   customers: StoredCustomer[];
   subscribers: StoredSubscriber[];
   campaigns: PromoCampaign[];
+  locations: StoreLocation[];
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -78,6 +113,7 @@ function ensureStore(): StoreDatabase {
     customers: [],
     subscribers: [],
     campaigns: [],
+    locations: DEFAULT_LOCATIONS,
   };
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -88,7 +124,18 @@ function ensureStore(): StoreDatabase {
       return fallback;
     }
     const raw = fs.readFileSync(STORE_PATH, "utf-8");
-    return JSON.parse(raw) as StoreDatabase;
+    const parsed = JSON.parse(raw) as Partial<StoreDatabase>;
+    return {
+      products: parsed.products ?? PRODUCTS,
+      orders: parsed.orders ?? [],
+      customers: parsed.customers ?? [],
+      subscribers: parsed.subscribers ?? [],
+      campaigns: parsed.campaigns ?? [],
+      locations:
+        Array.isArray(parsed.locations) && parsed.locations.length > 0
+          ? parsed.locations
+          : DEFAULT_LOCATIONS,
+    };
   } catch {
     return fallback;
   }
