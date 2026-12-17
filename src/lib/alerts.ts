@@ -61,49 +61,87 @@ export async function dispatchCustomerAlerts(params: {
   let anyLiveProvider = false;
   let lastError: string | undefined;
 
-  // 1. Real Email Delivery via Resend
+  // 1. Real Email Delivery — prefers Brevo (works with ANY recipient email without a custom domain), falls back to Resend
   if (
     (params.channel === "email" || params.channel === "both") &&
-    process.env.RESEND_API_KEY &&
-    emails.length > 0
+    emails.length > 0 &&
+    (process.env.BREVO_API_KEY || process.env.RESEND_API_KEY)
   ) {
     anyLiveProvider = true;
-    const fromEmail =
-      process.env.ALERT_FROM_EMAIL ||
-      "Adunni's Essentials <onboarding@resend.dev>";
+    const htmlContent = `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #eee;border-radius:16px;">
+        <h2 style="color:#E11D48;margin-top:0;">${params.title}</h2>
+        <p style="color:#222;line-height:1.6;">${params.message.replace(/\n/g, "<br/>")}</p>
+        <p style="margin-top:20px;">
+          <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://adunnis-essentials.vercel.app"}/shop" style="background:#141414;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold;">Shop New Arrivals</a>
+        </p>
+        <p style="margin-top:24px;font-size:11px;color:#888;">Adunni's Essentials &amp; Fashion • Reply STOP to opt out of deal alerts.</p>
+      </div>
+    `;
 
-    for (const to of emails) {
-      try {
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: fromEmail,
-            to: [to],
-            subject: params.title,
-            html: `
-              <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #eee;border-radius:16px;">
-                <h2 style="color:#E11D48;margin-top:0;">${params.title}</h2>
-                <p style="color:#222;line-height:1.6;">${params.message.replace(/\n/g, "<br/>")}</p>
-                <p style="margin-top:20px;">
-                  <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://adunnis-essentials.vercel.app"}/shop" style="background:#141414;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold;">Shop New Arrivals</a>
-                </p>
-                <p style="margin-top:24px;font-size:11px;color:#888;">Adunni's Essentials &amp; Fashion • Reply STOP to opt out of deal alerts.</p>
-              </div>
-            `,
-          }),
-        });
-        if (res.ok) {
-          emailsSent += 1;
-        } else {
-          const errJson = await res.json().catch(() => ({}));
-          lastError = errJson.message || `Resend HTTP ${res.status}`;
+    if (process.env.BREVO_API_KEY) {
+      const senderEmail =
+        process.env.BREVO_SENDER_EMAIL ||
+        process.env.ADMIN_EMAIL ||
+        "Mobolajiadigun10@gmail.com";
+
+      for (const to of emails) {
+        try {
+          const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+            method: "POST",
+            headers: {
+              "api-key": process.env.BREVO_API_KEY,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              sender: {
+                name: "Adunni's Essentials & Fashion",
+                email: senderEmail,
+              },
+              to: [{ email: to }],
+              subject: params.title,
+              htmlContent,
+            }),
+          });
+          if (res.ok) {
+            emailsSent += 1;
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            lastError = errJson.message || `Brevo HTTP ${res.status}`;
+          }
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : "Brevo request failed";
         }
-      } catch (e) {
-        lastError = e instanceof Error ? e.message : "Email request failed";
+      }
+    } else if (process.env.RESEND_API_KEY) {
+      const fromEmail =
+        process.env.ALERT_FROM_EMAIL ||
+        "Adunni's Essentials <onboarding@resend.dev>";
+
+      for (const to of emails) {
+        try {
+          const res = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: fromEmail,
+              to: [to],
+              subject: params.title,
+              html: htmlContent,
+            }),
+          });
+          if (res.ok) {
+            emailsSent += 1;
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            lastError = errJson.message || `Resend HTTP ${res.status}`;
+          }
+        } catch (e) {
+          lastError = e instanceof Error ? e.message : "Email request failed";
+        }
       }
     }
   }
