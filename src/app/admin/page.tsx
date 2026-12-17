@@ -559,15 +559,15 @@ export default function AdminDashboardPage() {
               {authView === "login"
                 ? "Admin Sign In"
                 : authView === "forgot"
-                ? "Reset Password"
-                : "Enter Reset Code"}
+                  ? "Reset Password"
+                  : "Enter Reset Code"}
             </h1>
             <p className="mt-1 text-xs text-neutral-500">
               {authView === "login"
                 ? "Sign in to upload products, manage orders, and send daily deal alerts."
                 : authView === "forgot"
-                ? "Enter your admin email to receive a 6-digit password reset code."
-                : "Enter the 6-digit code and choose a new password."}
+                  ? "Enter your admin email to receive a 6-digit password reset code."
+                  : "Enter the 6-digit code and choose a new password."}
             </p>
           </div>
 
@@ -854,11 +854,10 @@ export default function AdminDashboardPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as AdminTab)}
-                  className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors ${
-                    active
+                  className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors ${active
                       ? "bg-[#141414] text-white"
                       : "text-neutral-600 hover:bg-neutral-100 hover:text-[#141414]"
-                  }`}
+                    }`}
                 >
                   <Icon className="h-4 w-4 text-[#F97316]" />
                   <span>{tab.label}</span>
@@ -1071,11 +1070,10 @@ export default function AdminDashboardPage() {
                         return (
                           <div
                             key={draft.tempId}
-                            className={`relative flex gap-3.5 rounded-xl border p-3.5 transition-colors ${
-                              isSelected
+                            className={`relative flex gap-3.5 rounded-xl border p-3.5 transition-colors ${isSelected
                                 ? "border-[#E11D48] bg-rose-50/40"
                                 : "border-neutral-200 bg-neutral-50"
-                            }`}
+                              }`}
                           >
                             <button
                               type="button"
@@ -1102,91 +1100,91 @@ export default function AdminDashboardPage() {
                               />
                             </div>
 
-                          <div className="flex-1 space-y-2 pr-4">
-                            <input
-                              type="text"
-                              value={draft.name}
-                              onChange={(e) =>
-                                updateDraft(draft.tempId, "name", e.target.value)
-                              }
-                              placeholder="Product Name"
-                              className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-bold"
-                            />
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="flex-1 space-y-2 pr-4">
                               <input
-                                type="number"
-                                value={draft.price}
+                                type="text"
+                                value={draft.name}
                                 onChange={(e) =>
-                                  updateDraft(
-                                    draft.tempId,
-                                    "price",
-                                    e.target.value
-                                  )
+                                  updateDraft(draft.tempId, "name", e.target.value)
                                 }
-                                placeholder="Price (₦) *"
-                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                                placeholder="Product Name"
+                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-bold"
                               />
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="number"
+                                  value={draft.price}
+                                  onChange={(e) =>
+                                    updateDraft(
+                                      draft.tempId,
+                                      "price",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="Price (₦) *"
+                                  className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                                />
+                                <input
+                                  type="number"
+                                  value={draft.compareAtPrice}
+                                  onChange={(e) =>
+                                    updateDraft(
+                                      draft.tempId,
+                                      "compareAtPrice",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="Old Price (₦)"
+                                  className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <select
+                                  value={draft.category}
+                                  onChange={(e) =>
+                                    updateDraft(
+                                      draft.tempId,
+                                      "category",
+                                      e.target.value
+                                    )
+                                  }
+                                  className="w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[11px] font-semibold"
+                                >
+                                  {CATEGORY_NAMES.map((cat) => (
+                                    <option key={cat} value={cat}>
+                                      {cat}
+                                    </option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="number"
+                                  value={draft.stockCount}
+                                  onChange={(e) =>
+                                    updateDraft(
+                                      draft.tempId,
+                                      "stockCount",
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder="Stock Qty"
+                                  className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                                />
+                              </div>
                               <input
-                                type="number"
-                                value={draft.compareAtPrice}
+                                type="text"
+                                value={draft.sizes}
                                 onChange={(e) =>
                                   updateDraft(
                                     draft.tempId,
-                                    "compareAtPrice",
+                                    "sizes",
                                     e.target.value
                                   )
                                 }
-                                placeholder="Old Price (₦)"
-                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                                placeholder="Sizes (optional, e.g. S, M, L, XL)"
+                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px]"
                               />
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                              <select
-                                value={draft.category}
-                                onChange={(e) =>
-                                  updateDraft(
-                                    draft.tempId,
-                                    "category",
-                                    e.target.value
-                                  )
-                                }
-                                className="w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[11px] font-semibold"
-                              >
-                                {CATEGORY_NAMES.map((cat) => (
-                                  <option key={cat} value={cat}>
-                                    {cat}
-                                  </option>
-                                ))}
-                              </select>
-                              <input
-                                type="number"
-                                value={draft.stockCount}
-                                onChange={(e) =>
-                                  updateDraft(
-                                    draft.tempId,
-                                    "stockCount",
-                                    e.target.value
-                                  )
-                                }
-                                placeholder="Stock Qty"
-                                className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                              />
-                            </div>
-                            <input
-                              type="text"
-                              value={draft.sizes}
-                              onChange={(e) =>
-                                updateDraft(
-                                  draft.tempId,
-                                  "sizes",
-                                  e.target.value
-                                )
-                              }
-                              placeholder="Sizes (optional, e.g. S, M, L, XL)"
-                              className="w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px]"
-                            />
                           </div>
-                        </div>
                         );
                       })}
                     </div>
@@ -1424,47 +1422,142 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* CUSTOMERS */}
+          {/* CUSTOMERS & SAVED SUBSCRIBERS */}
           {activeTab === "customers" && (
-            <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-              <h1 className="text-xl font-black text-[#141414]">
-                Customer CRM ({customers.length}) &amp; Alert Subscribers (
-                {subscribers.length})
-              </h1>
-              {customers.length === 0 ? (
-                <p className="mt-4 text-xs text-neutral-500">
-                  Customers are automatically saved here when they place orders.
-                </p>
-              ) : (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b text-neutral-500">
-                        <th className="py-2 pr-4">Name</th>
-                        <th className="py-2 pr-4">Phone</th>
-                        <th className="py-2 pr-4">Location</th>
-                        <th className="py-2 pr-4">Orders</th>
-                        <th className="py-2">Total Spent</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {customers.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-2.5 pr-4 font-bold">{c.fullName}</td>
-                          <td className="py-2.5 pr-4">{c.phone}</td>
-                          <td className="py-2.5 pr-4">
-                            {c.city}, {c.state}
-                          </td>
-                          <td className="py-2.5 pr-4">{c.ordersCount}</td>
-                          <td className="py-2.5 font-bold">
-                            {formatNaira(c.totalSpent)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            <div className="space-y-6">
+              {/* Saved Alert Subscribers (All Emails & Phone Numbers) */}
+              <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-xl font-black text-[#141414]">
+                      Saved Alert Emails &amp; Phone Numbers ({subscribers.length})
+                    </h1>
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                      Every email and WhatsApp/phone number submitted on the
+                      website is stored here.
+                    </p>
+                  </div>
+                  {subscribers.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const list = subscribers
+                            .map((s) => s.email)
+                            .filter(Boolean)
+                            .join(", ");
+                          navigator.clipboard.writeText(list);
+                          showToast("Copied all subscriber emails!");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-bold text-[#141414]"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy All Emails</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const list = subscribers
+                            .map((s) => s.phone)
+                            .filter(Boolean)
+                            .join(", ");
+                          navigator.clipboard.writeText(list);
+                          showToast("Copied all phone numbers!");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-bold text-[#141414]"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy All Numbers</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
+
+                {subscribers.length === 0 ? (
+                  <p className="mt-4 text-xs text-neutral-500">
+                    No subscribers saved yet. Enter an email or phone number in
+                    the homepage &ldquo;Get Flash Deals &amp; Restock
+                    Alerts&rdquo; form to see it appear here immediately.
+                  </p>
+                ) : (
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b text-neutral-500">
+                          <th className="py-2 pr-4">Email Address</th>
+                          <th className="py-2 pr-4">Phone / WhatsApp</th>
+                          <th className="py-2 pr-4">Channel</th>
+                          <th className="py-2">Date Added</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {subscribers.map((s) => (
+                          <tr key={s.id}>
+                            <td className="py-2.5 pr-4 font-bold text-[#141414]">
+                              {s.email || "—"}
+                            </td>
+                            <td className="py-2.5 pr-4 font-semibold text-neutral-700">
+                              {s.phone || "—"}
+                            </td>
+                            <td className="py-2.5 pr-4 uppercase text-[10px] font-bold text-[#E11D48]">
+                              {s.channel}
+                            </td>
+                            <td className="py-2.5 text-neutral-500">
+                              {new Date(s.createdAt).toLocaleDateString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Checkout Customers CRM */}
+              <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-black text-[#141414]">
+                  Checkout Customers ({customers.length})
+                </h2>
+                {customers.length === 0 ? (
+                  <p className="mt-3 text-xs text-neutral-500">
+                    Customers are automatically saved here when they place
+                    orders.
+                  </p>
+                ) : (
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b text-neutral-500">
+                          <th className="py-2 pr-4">Name</th>
+                          <th className="py-2 pr-4">Phone</th>
+                          <th className="py-2 pr-4">Email</th>
+                          <th className="py-2 pr-4">Location</th>
+                          <th className="py-2 pr-4">Orders</th>
+                          <th className="py-2">Total Spent</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {customers.map((c) => (
+                          <tr key={c.id}>
+                            <td className="py-2.5 pr-4 font-bold">
+                              {c.fullName}
+                            </td>
+                            <td className="py-2.5 pr-4">{c.phone}</td>
+                            <td className="py-2.5 pr-4">{c.email || "—"}</td>
+                            <td className="py-2.5 pr-4">
+                              {c.city}, {c.state}
+                            </td>
+                            <td className="py-2.5 pr-4">{c.ordersCount}</td>
+                            <td className="py-2.5 font-bold">
+                              {formatNaira(c.totalSpent)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1747,9 +1840,8 @@ export default function AdminDashboardPage() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id as AdminTab)}
-              className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${
-                active ? "text-[#E11D48]" : "text-neutral-500"
-              }`}
+              className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold ${active ? "text-[#E11D48]" : "text-neutral-500"
+                }`}
             >
               <Icon className="h-5 w-5" />
               <span>{item.label}</span>
