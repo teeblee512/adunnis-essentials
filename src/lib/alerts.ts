@@ -1,4 +1,5 @@
 import { readStore } from "./db";
+import { getSupabaseAdmin } from "./supabase";
 
 export interface AlertDeliveryResult {
   emailTargets: number;
@@ -6,6 +7,7 @@ export interface AlertDeliveryResult {
   emailsSent: number;
   smsSent: number;
   mode: "live" | "local-log";
+  lastError?: string;
 }
 
 function normalizeNigerianPhone(phone: string): string {
@@ -22,19 +24,33 @@ export async function dispatchCustomerAlerts(params: {
   message: string;
   channel: "email" | "whatsapp" | "both";
 }): Promise<AlertDeliveryResult> {
-  const db = readStore();
-
-  // Deduplicate all collected emails & phone numbers from customers + subscribers
   const emailSet = new Set<string>();
   const phoneSet = new Set<string>();
 
-  for (const c of db.customers) {
-    if (c.email) emailSet.add(c.email.trim().toLowerCase());
-    if (c.phone) phoneSet.add(normalizeNigerianPhone(c.phone));
-  }
-  for (const s of db.subscribers) {
-    if (s.email) emailSet.add(s.email.trim().toLowerCase());
-    if (s.phone) phoneSet.add(normalizeNigerianPhone(s.phone));
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const [{ data: subs }, { data: custs }] = await Promise.all([
+      supabase.from("subscribers").select("email, phone"),
+      supabase.from("customers").select("email, phone"),
+    ]);
+    for (const s of subs || []) {
+      if (s.email) emailSet.add(String(s.email).trim().toLowerCase());
+      if (s.phone) phoneSet.add(normalizeNigerianPhone(String(s.phone)));
+    }
+    for (const c of custs || []) {
+      if (c.email) emailSet.add(String(c.email).trim().toLowerCase());
+      if (c.phone) phoneSet.add(normalizeNigerianPhone(String(c.phone)));
+    }
+  } else {
+    const db = readStore();
+    for (const c of db.customers) {
+      if (c.email) emailSet.add(c.email.trim().toLowerCase());
+      if (c.phone) phoneSet.add(normalizeNigerianPhone(c.phone));
+    }
+    for (const s of db.subscribers) {
+      if (s.email) emailSet.add(s.email.trim().toLowerCase());
+      if (s.phone) phoneSet.add(normalizeNigerianPhone(s.phone));
+    }
   }
 
   const emails = Array.from(emailSet).filter(Boolean);
@@ -43,6 +59,7 @@ export async function dispatchCustomerAlerts(params: {
   let emailsSent = 0;
   let smsSent = 0;
   let anyLiveProvider = false;
+  let lastError: string | undefined;
 
   // 1. Real Email Delivery via Resend
   if (
@@ -72,16 +89,21 @@ export async function dispatchCustomerAlerts(params: {
                 <h2 style="color:#E11D48;margin-top:0;">${params.title}</h2>
                 <p style="color:#222;line-height:1.6;">${params.message.replace(/\n/g, "<br/>")}</p>
                 <p style="margin-top:20px;">
-                  <a href="${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/shop" style="background:#141414;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold;">Shop New Arrivals</a>
+                  <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://adunnis-essentials.vercel.app"}/shop" style="background:#141414;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold;">Shop New Arrivals</a>
                 </p>
                 <p style="margin-top:24px;font-size:11px;color:#888;">Adunni's Essentials &amp; Fashion • Reply STOP to opt out of deal alerts.</p>
               </div>
             `,
           }),
         });
-        if (res.ok) emailsSent += 1;
-      } catch {
-        // Continue to next recipient
+        if (res.ok) {
+          emailsSent += 1;
+        } else {
+          const errJson = await res.json().catch(() => ({}));
+          lastError = errJson.message || `Resend HTTP ${res.status}`;
+        }
+      } catch (e) {
+        lastError = e instanceof Error ? e.message : "Email request failed";
       }
     }
   }
@@ -111,7 +133,7 @@ export async function dispatchCustomerAlerts(params: {
       });
       if (res.ok) smsSent = phones.length;
     } catch {
-      // Ignore network errors in dev
+      // Ignore network errors
     }
   }
 
@@ -121,5 +143,6 @@ export async function dispatchCustomerAlerts(params: {
     emailsSent,
     smsSent,
     mode: anyLiveProvider ? "live" : "local-log",
+    lastError,
   };
 }

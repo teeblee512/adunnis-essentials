@@ -511,7 +511,17 @@ export default function AdminDashboardPage() {
       }),
     });
     if (res.ok) {
-      showToast("Daily alert campaign logged & ready for broadcast!");
+      const data = await res.json();
+      const d = data.delivery;
+      if (d?.emailsSent > 0) {
+        showToast(`Sent ${d.emailsSent} email(s) & ${d.smsSent} SMS live!`);
+      } else if (d?.lastError) {
+        showToast(`Email error: ${d.lastError}`);
+      } else if (d?.emailTargets === 0) {
+        showToast("No subscriber emails found yet. Subscribe on homepage first!");
+      } else {
+        showToast("Daily alert campaign logged!");
+      }
       refreshAll();
     }
   }
