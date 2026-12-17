@@ -5,14 +5,17 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
+  Check,
+  Copy,
   ExternalLink,
   Info,
+  Landmark,
   MessageCircle,
   ShoppingBag,
   Truck,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { NIGERIAN_STATES } from "@/data/brand";
+import { BRAND, NIGERIAN_STATES } from "@/data/brand";
 import { formatNaira } from "@/lib/format";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
 import { CheckoutFormData } from "@/types";
@@ -33,6 +36,9 @@ export default function CheckoutPage() {
   const [form, setForm] = useState<CheckoutFormData>(INITIAL_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutFormData, string>>>({});
   const [preparedUrl, setPreparedUrl] = useState<string | null>(null);
+  const [generatedOrderCode, setGeneratedOrderCode] = useState<string | null>(null);
+  const [copiedAcct, setCopiedAcct] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   function updateField<K extends keyof CheckoutFormData>(
     key: K,
@@ -68,9 +74,12 @@ export default function CheckoutPage() {
     if (items.length === 0) return;
     if (!validate()) return;
 
-    // Save order & customer to Phase Two backend CRM
+    setSubmitting(true);
+    let orderCode = `ADN-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    // Save order + customer to Supabase CRM & notify Admin via email
     try {
-      await fetch("/api/orders", {
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -79,11 +88,18 @@ export default function CheckoutPage() {
           subtotal,
         }),
       });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.orderCode) orderCode = data.orderCode;
+      }
     } catch {
       // Proceed to WhatsApp even if background save fails
+    } finally {
+      setSubmitting(false);
     }
 
-    const whatsappUrl = buildWhatsAppOrderUrl(items, subtotal, form);
+    setGeneratedOrderCode(orderCode);
+    const whatsappUrl = buildWhatsAppOrderUrl(items, subtotal, form, orderCode);
     setPreparedUrl(whatsappUrl);
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   }
@@ -328,55 +344,129 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {/* Official OPay Bank Transfer Payment Box */}
+            <div className="mt-6 rounded-2xl border-2 border-[#16A34A]/40 bg-emerald-50/70 p-5">
+              <div className="flex items-center gap-2 text-emerald-900">
+                <Landmark className="h-5 w-5 text-[#16A34A]" />
+                <h3 className="text-sm font-extrabold uppercase tracking-wide">
+                  Direct Bank Transfer Payment (OPay)
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-emerald-800">
+                Transfer your subtotal ({formatNaira(subtotal)}) to the official
+                account below, then tap the button to generate your{" "}
+                <strong>Order Code</strong> and send your receipt on WhatsApp:
+              </p>
+
+              <div className="mt-3 grid gap-2 rounded-xl bg-white p-3.5 text-xs shadow-sm sm:grid-cols-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-neutral-500">
+                    Bank Name
+                  </p>
+                  <p className="mt-0.5 font-extrabold text-[#141414]">
+                    {BRAND.bankDetails.bankName}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-neutral-500">
+                    Account Name
+                  </p>
+                  <p className="mt-0.5 font-extrabold text-[#141414]">
+                    {BRAND.bankDetails.accountName}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase text-neutral-500">
+                      Account Number
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-black text-[#16A34A]">
+                      {BRAND.bankDetails.accountNumber}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(
+                        BRAND.bankDetails.accountNumber
+                      );
+                      setCopiedAcct(true);
+                      window.setTimeout(() => setCopiedAcct(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#141414] px-3 py-1.5 text-[10px] font-bold text-white"
+                  >
+                    {copiedAcct ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-400" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Dispatch Delivery Notice */}
-            <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#C6A064]/40 bg-[#FFF8F2] p-4 text-xs text-[#6B5550]">
+            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#C6A064]/40 bg-[#FFF8F2] p-4 text-xs text-[#6B5550]">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A064]" />
               <div>
                 <p className="font-semibold text-[#352521]">
                   Dispatch Rider Delivery
                 </p>
                 <p className="mt-0.5">
-                  Delivery fees are not charged here. Once you send your
-                  WhatsApp order message, Adunni&apos;s Essentials will confirm
-                  your dispatch delivery fee based on your exact location.
+                  Delivery fees are not included in the subtotal. Once you send
+                  your Order Code on WhatsApp, Adunni&apos;s Essentials will
+                  confirm your dispatch delivery fee based on your location.
                 </p>
               </div>
             </div>
 
             <button
               type="submit"
-              className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-full bg-[#352521] px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#FFF8F2] shadow-md transition-colors hover:bg-[#4A3530]"
+              disabled={submitting}
+              className="mt-7 flex w-full items-center justify-center gap-2.5 rounded-full bg-[#16A34A] px-8 py-4 text-xs font-extrabold uppercase tracking-[0.16em] text-white shadow-md transition-colors hover:bg-[#15803D] disabled:opacity-60"
             >
-              <MessageCircle className="h-4 w-4 text-[#25D366]" />
-              <span>COMPLETE ORDER VIA WHATSAPP</span>
+              <MessageCircle className="h-4 w-4" />
+              <span>
+                {submitting
+                  ? "GENERATING ORDER CODE..."
+                  : "I HAVE PAID — COMPLETE ORDER VIA WHATSAPP"}
+              </span>
             </button>
 
             <p className="mt-3 text-center text-xs text-[#6B5550]">
-              This opens WhatsApp with your pre-filled order. Please tap{" "}
-              <strong className="text-[#352521]">Send</strong> in WhatsApp to
-              submit your order to our team.
+              Generates your unique Order Code and opens WhatsApp so you can
+              send your order &amp; payment receipt directly.
             </p>
 
             {preparedUrl && (
-              <div className="mt-5 rounded-2xl border border-[#C6A064]/50 bg-[#F4D6D5]/35 p-4 text-xs text-[#352521]">
+              <div className="mt-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-[#141414]">
                 <div className="flex items-start gap-2.5">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#A98349]" />
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
                   <div className="space-y-2">
-                    <p className="font-semibold">
-                      Your WhatsApp order message is ready!
+                    <p className="font-extrabold text-emerald-900">
+                      Order Code Generated:{" "}
+                      <span className="rounded bg-[#141414] px-2 py-0.5 font-mono text-white">
+                        {generatedOrderCode}
+                      </span>
                     </p>
-                    <p className="text-[#6B5550]">
-                      Your order is only submitted once you manually send the
-                      prepared message in WhatsApp. If WhatsApp did not open
-                      automatically, click the button below:
+                    <p className="text-neutral-700">
+                      Please tap <strong>Send</strong> in WhatsApp (and attach
+                      your OPay transfer screenshot) so Adunni&apos;s Essentials
+                      can verify your Order Code right away:
                     </p>
                     <a
                       href={preparedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#352521] px-4 py-2 text-xs font-medium text-[#FFF8F2]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#141414] px-4 py-2 text-xs font-bold text-white"
                     >
-                      <span>Open WhatsApp Order Message</span>
+                      <span>Open WhatsApp Chat</span>
                       <ExternalLink className="h-3.5 w-3.5 text-[#C6A064]" />
                     </a>
                   </div>

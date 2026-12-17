@@ -19,6 +19,11 @@ export const BRAND = {
     white: "#FFFFFF",
     darkBrown: "#352521",
   },
+  bankDetails: {
+    bankName: "OPay",
+    accountName: "Adigun Hiqmat Omobolaji",
+    accountNumber: "9138695033",
+  },
 } as const;
 
 export const CATEGORIES: CategoryInfo[] = [

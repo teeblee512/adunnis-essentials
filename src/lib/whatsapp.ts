@@ -5,7 +5,8 @@ import { formatNaira } from "./format";
 export function buildWhatsAppOrderMessage(
   items: CartItem[],
   subtotal: number,
-  customer: CheckoutFormData
+  customer: CheckoutFormData,
+  orderCode?: string
 ): string {
   const itemLines = items
     .map((item, idx) => {
@@ -24,13 +25,15 @@ export function buildWhatsAppOrderMessage(
 
   const lines = [
     `Hello Adunni's Essentials! ✨`,
-    `I would like to place an order from your website:`,
+    `I have placed an order and made payment via OPay transfer:`,
     ``,
+    orderCode ? `*ORDER CODE:* ${orderCode}` : null,
     `*ORDER SUMMARY*`,
     itemLines,
     ``,
     `*Subtotal:* ${formatNaira(subtotal)}`,
     `*Delivery Fee:* Awaiting confirmation based on location`,
+    `*Payment Account:* ${BRAND.bankDetails.bankName} — ${BRAND.bankDetails.accountNumber} (${BRAND.bankDetails.accountName})`,
     ``,
     `*CUSTOMER & DELIVERY DETAILS*`,
     `• Full Name: ${customer.fullName.trim()}`,
@@ -44,7 +47,7 @@ export function buildWhatsAppOrderMessage(
       ? `• Delivery Instructions: ${customer.instructions.trim()}`
       : null,
     ``,
-    `Please confirm availability and dispatch delivery fee for my location. Thank you!`,
+    `Please verify my payment using Order Code ${orderCode || ""} and confirm dispatch delivery fee for my location. Thank you!`,
   ].filter((line) => line !== null);
 
   return lines.join("\n");
@@ -53,9 +56,10 @@ export function buildWhatsAppOrderMessage(
 export function buildWhatsAppOrderUrl(
   items: CartItem[],
   subtotal: number,
-  customer: CheckoutFormData
+  customer: CheckoutFormData,
+  orderCode?: string
 ): string {
-  const message = buildWhatsAppOrderMessage(items, subtotal, customer);
+  const message = buildWhatsAppOrderMessage(items, subtotal, customer, orderCode);
   return `${BRAND.whatsappUrl}?text=${encodeURIComponent(message)}`;
 }
 
