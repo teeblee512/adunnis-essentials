@@ -113,6 +113,7 @@ export default function AdminDashboardPage() {
 
   // Photo-First Batch Uploader State
   const [drafts, setDrafts] = useState<ProductDraft[]>([]);
+  const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>([]);
   const [defaultCategory, setDefaultCategory] =
     useState<ProductCategory>("Women's Fashion");
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -319,6 +320,30 @@ export default function AdminDashboardPage() {
 
   function removeDraft(tempId: string) {
     setDrafts((prev) => prev.filter((d) => d.tempId !== tempId));
+    setSelectedDraftIds((prev) => prev.filter((id) => id !== tempId));
+  }
+
+  function toggleSelectDraft(tempId: string) {
+    setSelectedDraftIds((prev) =>
+      prev.includes(tempId)
+        ? prev.filter((id) => id !== tempId)
+        : [...prev, tempId]
+    );
+  }
+
+  function removeSelectedDrafts() {
+    if (selectedDraftIds.length === 0) return;
+    setDrafts((prev) =>
+      prev.filter((d) => !selectedDraftIds.includes(d.tempId))
+    );
+    showToast(`Removed ${selectedDraftIds.length} selected draft(s).`);
+    setSelectedDraftIds([]);
+  }
+
+  function clearAllDrafts() {
+    setDrafts([]);
+    setSelectedDraftIds([]);
+    showToast("Cleared all pending drafts.");
   }
 
   function applyCategoryToAllDrafts(cat: ProductCategory) {
@@ -982,38 +1007,90 @@ export default function AdminDashboardPage() {
                           </span>
                         </label>
                       </div>
-                      <button
-                        type="button"
-                        disabled={publishing}
-                        onClick={handlePublishAllDrafts}
-                        className="rounded-full bg-[#16A34A] px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm hover:bg-[#15803D] disabled:opacity-50"
-                      >
-                        {publishing
-                          ? "Publishing..."
-                          : `Publish All ${drafts.length} Products`}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedDraftIds(
+                              selectedDraftIds.length === drafts.length
+                                ? []
+                                : drafts.map((d) => d.tempId)
+                            )
+                          }
+                          className="rounded-full border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-[#141414] hover:border-[#141414]"
+                        >
+                          {selectedDraftIds.length === drafts.length
+                            ? "Deselect All"
+                            : "Select All"}
+                        </button>
+                        {selectedDraftIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={removeSelectedDrafts}
+                            className="inline-flex items-center gap-1 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete Selected ({selectedDraftIds.length})</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={clearAllDrafts}
+                          className="rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+                        >
+                          Clear All
+                        </button>
+                        <button
+                          type="button"
+                          disabled={publishing}
+                          onClick={handlePublishAllDrafts}
+                          className="rounded-full bg-[#16A34A] px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm hover:bg-[#15803D] disabled:opacity-50"
+                        >
+                          {publishing
+                            ? "Publishing..."
+                            : `Publish All ${drafts.length} Products`}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="grid gap-4 md:grid-cols-2">
-                      {drafts.map((draft) => (
-                        <div
-                          key={draft.tempId}
-                          className="relative flex gap-3.5 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => removeDraft(draft.tempId)}
-                            aria-label="Remove draft"
-                            className="absolute right-2 top-2 rounded-full p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-800"
+                      {drafts.map((draft) => {
+                        const isSelected = selectedDraftIds.includes(
+                          draft.tempId
+                        );
+                        return (
+                          <div
+                            key={draft.tempId}
+                            className={`relative flex gap-3.5 rounded-xl border p-3.5 transition-colors ${
+                              isSelected
+                                ? "border-[#E11D48] bg-rose-50/40"
+                                : "border-neutral-200 bg-neutral-50"
+                            }`}
                           >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => removeDraft(draft.tempId)}
+                              aria-label="Remove draft"
+                              className="absolute right-2 top-2 rounded-full p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-800"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
 
-                          <img
-                            src={draft.imageUrl}
-                            alt={draft.name}
-                            className="h-28 w-24 shrink-0 rounded-lg border border-neutral-200 object-cover"
-                          />
+                            <div className="relative shrink-0">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectDraft(draft.tempId)}
+                                aria-label={`Select ${draft.name}`}
+                                className="absolute left-1.5 top-1.5 z-10 h-4 w-4 cursor-pointer rounded accent-[#E11D48]"
+                              />
+                              <img
+                                src={draft.imageUrl}
+                                alt={draft.name}
+                                onClick={() => toggleSelectDraft(draft.tempId)}
+                                className="h-28 w-24 cursor-pointer rounded-lg border border-neutral-200 object-cover"
+                              />
+                            </div>
 
                           <div className="flex-1 space-y-2 pr-4">
                             <input
@@ -1100,7 +1177,8 @@ export default function AdminDashboardPage() {
                             />
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
