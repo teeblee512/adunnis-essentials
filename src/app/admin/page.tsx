@@ -477,7 +477,7 @@ export default function AdminDashboardPage() {
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="Mobolajiadigun10@gmail.com"
+                  placeholder="Enter admin email"
                   className="mt-1 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-[#141414] focus:border-[#E11D48] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -537,7 +537,7 @@ export default function AdminDashboardPage() {
                   required
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="Mobolajiadigun10@gmail.com"
+                  placeholder="Enter admin email"
                   className="mt-1 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-[#141414] focus:border-[#E11D48] focus:bg-white focus:outline-none"
                 />
               </div>

@@ -12,7 +12,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, openDrawer } = useCart();
+  const { addToCart } = useCart();
   const [liked, setLiked] = useState(false);
 
   const savings =
@@ -43,7 +43,6 @@ export function ProductCard({ product }: ProductCardProps) {
           disabled={product.stockStatus === "Out of Stock"}
           onClick={() => {
             addToCart(product, 1);
-            openDrawer();
           }}
           aria-label={`Quick add ${product.name}`}
           className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#141414]/85 text-white shadow-md transition-transform hover:scale-110 hover:bg-[#E11D48] disabled:opacity-40"
@@ -136,7 +135,6 @@ export function ProductCard({ product }: ProductCardProps) {
             disabled={product.stockStatus === "Out of Stock"}
             onClick={() => {
               addToCart(product, 1);
-              openDrawer();
             }}
             aria-label={`Add ${product.name} to cart`}
             className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold text-[#141414] transition-colors hover:border-[#F97316] hover:bg-[#F97316] hover:text-white"

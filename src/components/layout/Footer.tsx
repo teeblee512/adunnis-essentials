@@ -99,14 +99,6 @@ export function Footer() {
                   Shopping Bag
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/admin"
-                  className="text-[#C6A064]/90 transition-colors hover:text-[#F4D6D5]"
-                >
-                  Admin Preview (Demo)
-                </Link>
-              </li>
             </ul>
           </div>
 
