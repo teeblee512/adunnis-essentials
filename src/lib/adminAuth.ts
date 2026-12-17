@@ -1,11 +1,14 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "adunni_admin_session";
 
-const AUTH_STORE_PATH = path.join(process.cwd(), "data", "admin-auth.json");
+const AUTH_STORE_PATH = process.env.VERCEL
+  ? path.join(os.tmpdir(), "adunnis-data", "admin-auth.json")
+  : path.join(process.cwd(), "data", "admin-auth.json");
 
 interface AdminAuthStore {
   passwordHash?: string;

@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { PRODUCTS } from "@/data/products";
 import { CartItem, Product } from "@/types";
@@ -65,26 +66,32 @@ interface StoreDatabase {
   campaigns: PromoCampaign[];
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "adunnis-data")
+  : path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
 function ensureStore(): StoreDatabase {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const fallback: StoreDatabase = {
+    products: PRODUCTS,
+    orders: [],
+    customers: [],
+    subscribers: [],
+    campaigns: [],
+  };
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(STORE_PATH)) {
+      fs.writeFileSync(STORE_PATH, JSON.stringify(fallback, null, 2), "utf-8");
+      return fallback;
+    }
+    const raw = fs.readFileSync(STORE_PATH, "utf-8");
+    return JSON.parse(raw) as StoreDatabase;
+  } catch {
+    return fallback;
   }
-  if (!fs.existsSync(STORE_PATH)) {
-    const initial: StoreDatabase = {
-      products: PRODUCTS,
-      orders: [],
-      customers: [],
-      subscribers: [],
-      campaigns: [],
-    };
-    fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), "utf-8");
-    return initial;
-  }
-  const raw = fs.readFileSync(STORE_PATH, "utf-8");
-  return JSON.parse(raw) as StoreDatabase;
 }
 
 export function readStore(): StoreDatabase {
@@ -92,8 +99,12 @@ export function readStore(): StoreDatabase {
 }
 
 export function writeStore(db: StoreDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(STORE_PATH, JSON.stringify(db, null, 2), "utf-8");
+  } catch {
+    // Ignore read-only filesystem errors in serverless environments
   }
-  fs.writeFileSync(STORE_PATH, JSON.stringify(db, null, 2), "utf-8");
 }
