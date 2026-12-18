@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readStore, writeStore } from "@/lib/db";
 import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { dispatchCustomerAlerts } from "@/lib/alerts";
+import {
+  applyCategoryDiscount,
+  deleteProductById,
+  getAllProducts,
+  insertProducts,
+  updateProductPriceStock,
+} from "@/lib/productsRepo";
 import { Product, ProductCategory } from "@/types";
 
 function toSlug(name: string): string {
@@ -16,8 +22,8 @@ function toSlug(name: string): string {
 }
 
 export async function GET() {
-  const db = readStore();
-  return NextResponse.json({ products: db.products });
+  const products = await getAllProducts();
+  return NextResponse.json({ products });
 }
 
 export async function POST(req: NextRequest) {
@@ -26,9 +32,6 @@ export async function POST(req: NextRequest) {
   }
   try {
     const body = await req.json();
-    const db = readStore();
-
-    // Supports both single product and bulk array (from CSV upload)
     const incomingList = Array.isArray(body.products) ? body.products : [body];
     const created: Product[] = [];
 
@@ -75,16 +78,15 @@ export async function POST(req: NextRequest) {
         rating: 4.9,
         soldCount: 0,
         details: ["Quality inspected by Adunni's Essentials & Fashion"],
-        sku:
-          item.sku ||
-          `AE-${Math.floor(1000 + Math.random() * 9000)}`,
+        sku: item.sku || `AE-${Math.floor(1000 + Math.random() * 9000)}`,
       };
 
-      db.products.unshift(product);
       created.push(product);
     }
 
-    writeStore(db);
+    if (created.length > 0) {
+      await insertProducts(created);
+    }
 
     let alertResult = null;
     if (body.notifySubscribers && created.length > 0) {
@@ -125,26 +127,9 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const db = readStore();
-    let updatedCount = 0;
-
-    db.products = db.products.map((p) => {
-      if (category === "All" || p.category === category) {
-        const basePrice = p.compareAtPrice || p.price;
-        const discountedPrice = Math.round((basePrice * (100 - pct)) / 100);
-        updatedCount += 1;
-        return {
-          ...p,
-          compareAtPrice: basePrice,
-          price: discountedPrice,
-          isFlashDeal: true,
-        };
-      }
-      return p;
-    });
-
-    writeStore(db);
-    return NextResponse.json({ updatedCount, products: db.products });
+    const updatedCount = await applyCategoryDiscount(category, pct);
+    const products = await getAllProducts();
+    return NextResponse.json({ updatedCount, products });
   } catch {
     return NextResponse.json(
       { error: "Failed to apply bulk discount" },
@@ -159,29 +144,16 @@ export async function PUT(req: NextRequest) {
   }
   try {
     const { id, price, stockCount } = await req.json();
-    const db = readStore();
-    const idx = db.products.findIndex((p) => p.id === id);
-    if (idx === -1) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    }
     const nextPrice = Number(price);
     const nextStock = Number(stockCount);
     if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
       return NextResponse.json({ error: "Invalid price" }, { status: 400 });
     }
-    db.products[idx] = {
-      ...db.products[idx],
-      price: nextPrice,
-      stockCount: Number.isFinite(nextStock) ? nextStock : db.products[idx].stockCount,
-      stockStatus:
-        nextStock <= 0
-          ? "Out of Stock"
-          : nextStock <= 4
-          ? "Low Stock"
-          : "In Stock",
-    };
-    writeStore(db);
-    return NextResponse.json({ product: db.products[idx] });
+    const updated = await updateProductPriceStock(id, nextPrice, nextStock);
+    if (!updated) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    return NextResponse.json({ product: updated });
   } catch {
     return NextResponse.json(
       { error: "Failed to update product" },
@@ -196,9 +168,7 @@ export async function DELETE(req: NextRequest) {
   }
   try {
     const { id } = await req.json();
-    const db = readStore();
-    db.products = db.products.filter((p) => p.id !== id);
-    writeStore(db);
+    await deleteProductById(id);
     return NextResponse.json({ deletedId: id });
   } catch {
     return NextResponse.json(

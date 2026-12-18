@@ -11,7 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import { BRAND } from "@/data/brand";
-import { readStore } from "@/lib/db";
+import { getAllProducts } from "@/lib/productsRepo";
 import { ProductCard } from "@/components/product/ProductCard";
 import { NewsletterForm } from "@/components/home/NewsletterForm";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
@@ -66,8 +66,8 @@ const PROMO_TILES = [
   },
 ];
 
-export default function HomePage() {
-  const allProducts = readStore().products;
+export default async function HomePage() {
+  const allProducts = await getAllProducts();
   const flashDeals = allProducts.filter((p) => p.isFlashDeal).slice(0, 4);
 
   return (
